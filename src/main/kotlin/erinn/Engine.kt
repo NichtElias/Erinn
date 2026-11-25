@@ -92,6 +92,10 @@ class Engine {
         val staticEval = if (!ttValue.isNull() && ttValue.staticEval != INVALID_SCORE) ttValue.staticEval else evaluate(plyFromRoot)
         var bestScore = staticEval
 
+        val sse = searchStack[plyFromRoot]
+
+        sse.move = Move.NULL_MOVE
+
         if (bestScore >= beta) return bestScore
         if (bestScore > alpha) alpha = bestScore
 
@@ -102,14 +106,18 @@ class Engine {
         while (true) {
             val move = moveGen.nextMove()
             if (move.isNull()) break
+            sse.move = move
+
+            val previousMove = searchStack[plyFromRoot - 1].move
+            val isBasicRecapture = move.isCapture() && previousMove.isCapture() && move.dst == previousMove.dst
 
             // delta pruning
-            if (!inCheck && staticEval + move.deltaValue() + 210 <= alpha) {
+            if (!inCheck && !isBasicRecapture && staticEval + move.deltaValue() + 210 <= alpha) {
                 continue
             }
 
             // see pruning
-            if (!inCheck && !position.seeWithThreshold(move, 0)) {
+            if (!inCheck && !isBasicRecapture && !position.seeWithThreshold(move, 0)) {
                 continue
             }
 
