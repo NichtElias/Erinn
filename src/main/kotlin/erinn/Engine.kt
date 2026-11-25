@@ -579,13 +579,13 @@ class Engine {
 
     private fun genEvalPosFromSelfPlayGame(searchNodes: Long, file: File): Int {
 
-        val positions: ArrayList<ByteArray> = ArrayList()
-        var result: Float
+        val game = GameRecord(position)
+        var result: GameRecord.Result
 
         while (true) {
             // test if game is draw
             if (position.isDrawByRepetition() || position.halfMoves >= 100 || position.isDrawByInsufficientMaterial()) {
-                result = 0.5f
+                result = GameRecord.Result.DRAW
                 break
             }
 
@@ -595,34 +595,20 @@ class Engine {
 
             // search only returns null move when no moves are possible, so stalemate or checkmate
             if (searchResult.move.isNull()) {
-                result = if (inCheck) (if (position.turn == Color.WHITE) 0f else 1f) else 0.5f
+                result = if (inCheck) (GameRecord.Result.inCheckmate(position.turn)) else GameRecord.Result.DRAW
                 break
             }
 
-            // check for quietness
-            if (!inCheck && !searchResult.move.isCapture()) {
-                val binPos =
-                    position.toBinaryPosition(
-                        scoreToWdl(if (position.turn == Color.WHITE) searchResult.score else -searchResult.score),
-                        0f
-                    )
-
-                positions.add(binPos)
-            }
+            // store move
+            game.putMove(position, searchResult.move, if (position.turn == Color.WHITE) searchResult.score else -searchResult.score)
 
             // make move
             position.doMove(searchResult.move, MAX_SEARCH_PLY)
         }
 
-        for (position in positions) {
-            val resultWdl16 = java.lang.Float.floatToFloat16(result)
-            position[2] = ((resultWdl16.toInt() and 0xFFFF) ushr 8).toByte()
-            position[3] = (resultWdl16.toInt() and 0xFF).toByte()
+        file.appendBytes(game.end(result).toBinary())
 
-            file.appendBytes(position)
-        }
-
-        return positions.size
+        return game.positionCount
     }
 
     fun genEvalPosFromSelfPlayGames(seed: Int, searchNodes: Long, games: Int, file: File) {
@@ -692,7 +678,7 @@ class Engine {
     companion object {
         const val MATE_SCORE: Score = 32000
         const val MAX_SEARCH_PLY: Int = 64
-        const val MIN_MATE_SCORE: Score = MATE_SCORE - MAX_SEARCH_PLY
+        const val MIN_MATE_SCORE: Score = 30000
         const val MAX_GAME_PLY: Int = 1024 // 512 would probably be enough for most cases, but I've seen some very long bot games
         const val DRAW_SCORE: Score = 0
         const val INVALID_SCORE: Score = -0x8000
