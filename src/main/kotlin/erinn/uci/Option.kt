@@ -18,8 +18,8 @@ class Option<T>(
             default
         }
 
-        changeListener(parsed)
         value = parsed
+        changeListener(parsed)
     }
 
     fun getUCIMessage(): String {

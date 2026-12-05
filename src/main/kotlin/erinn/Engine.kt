@@ -22,7 +22,13 @@ class Engine {
 
     var moveGens: Array<MoveGen> = Array(MAX_SEARCH_PLY) { depth -> MoveGen(depth, position, this) }
 
-    var tt: TranspositionTable = TranspositionTable(256 * (1 shl 20) / TranspositionTable.ENTRY_SIZE)
+    private var _tt: TranspositionTable? = null
+    var tt: TranspositionTable
+        get() {
+            if (_tt == null) _tt = TranspositionTable(UCIEngine.Options.hash.value * (1 shl 20) / TranspositionTable.ENTRY_SIZE)
+            return _tt!!
+        }
+        set(value) { _tt = value }
 
     @Volatile
     var stop: Boolean = false
@@ -660,7 +666,10 @@ class Engine {
     }
 
     fun setHashTableSize(sizeInMiB: Int) {
-        tt = TranspositionTable(sizeInMiB * (1 shl 20) / TranspositionTable.ENTRY_SIZE)
+        val entryCount = sizeInMiB * (1 shl 20) / TranspositionTable.ENTRY_SIZE
+        if (tt.capacity != entryCount) {
+            tt = TranspositionTable(entryCount)
+        }
     }
 
     fun makeRandomMoves(rng: Random, minMoves: Int, maxMoves: Int) {
