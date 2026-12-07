@@ -8,7 +8,7 @@ class MoveGen(var plyFromRoot: Int, val position: Board, val engine: Engine) {
     private val quietMoves: ScoredMoveContainer = ScoredMoveContainer(192)
     private val badQuietMoves: ScoredMoveContainer = ScoredMoveContainer(192)
     private val goodCaptures: ScoredMoveContainer = ScoredMoveContainer(32)
-    private val badCaptures: ScoredMoveContainer = ScoredMoveContainer(16)
+    private val badCaptures: ScoredMoveContainer = ScoredMoveContainer(32)
     private var currentMoveContainer: ScoredMoveContainer = quietMoves
     private var finished: Boolean = false
 
