@@ -639,7 +639,7 @@ class Engine {
             tt.clear()
             position = Board.startPos()
             // amount of random moves played is 4 to 10 but heavily skewed to the higher end
-            makeRandomMoves(rng, rng.nextInt(rng.nextInt(4, 11), 11), 10)
+            makeRandomMoves(rng, 10, 11)
 
             positionsGenerated += genEvalPosFromSelfPlayGame(searchNodes, file)
 
