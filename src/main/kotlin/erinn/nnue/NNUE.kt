@@ -91,9 +91,9 @@ object NNUE {
     fun feature(pieceType: PieceType, square: Square, kingSquare: Square, relativePieceColor: Int): Int {
         val hm = ((kingSquare.asInt() and 0b000100) ushr 2) * 0b000111
 
-        return (pieceType.idx * 2 * 8 * 64
-                + relativePieceColor * 8 * 64
-                + KING_BUCKETS[kingSquare.idx] * 64
+        return (KING_BUCKETS[kingSquare.idx] * 2 * 6 * 64
+                + relativePieceColor * 6 * 64
+                + pieceType.idx * 64
                 + (square.asInt() xor hm))
     }
 }
