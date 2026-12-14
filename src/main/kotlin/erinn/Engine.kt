@@ -3,16 +3,15 @@ package party.elias.erinn
 import party.elias.erinn.nnue.AccumulatorStack
 import party.elias.erinn.nnue.NNUE
 import party.elias.erinn.uci.UCIEngine
-import java.io.File
 import kotlin.concurrent.Volatile
 import kotlin.math.*
 import kotlin.random.Random
-import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Duration
 import kotlin.time.TimeSource
 
 typealias Score = Int
 
-class Engine {
+class Engine(private var printInfo: Boolean = true) {
 
     var position: Board = Board.startPos()
         set(newPos) {
@@ -42,8 +41,6 @@ class Engine {
     val historyTables: HistoryTables = HistoryTables()
 
     val accStack: AccumulatorStack = AccumulatorStack()
-
-    private var printInfo: Boolean = true
 
     var debugMode: Boolean = false
 
@@ -149,7 +146,9 @@ class Engine {
 
         var remainingDepth = remainingDepth
 
-        if (++nodesSearched >= limits.hardNodes || stop) {
+        if (++nodesSearched >= limits.hardNodes || stop
+            || (nodesSearched and 511L == 0L && limits.hardTime != Duration.INFINITE && TimeSource.Monotonic.markNow() - searchStartTime >= limits.hardTime)
+        ) {
             stop = true
             return -MATE_SCORE
         }
@@ -589,70 +588,6 @@ class Engine {
         }
 
         return results
-    }
-
-    private fun genEvalPosFromSelfPlayGame(searchNodes: Long, file: File): Int {
-
-        val game = GameRecord(position)
-        var result: GameRecord.Result
-
-        while (true) {
-            // test if game is draw
-            if (position.isDrawByRepetition() || position.halfMoves >= 100 || position.isDrawByInsufficientMaterial()) {
-                result = GameRecord.Result.DRAW
-                break
-            }
-
-            val searchResult = iterDeep(Limits(48, softNodes = searchNodes))
-
-            val inCheck = position.isColorInCheck(position.turn)
-
-            // search only returns null move when no moves are possible, so stalemate or checkmate
-            if (searchResult.move.isNull()) {
-                result = if (inCheck) (GameRecord.Result.inCheckmate(position.turn)) else GameRecord.Result.DRAW
-                break
-            }
-
-            // store move
-            game.putMove(position, searchResult.move, if (position.turn == Color.WHITE) searchResult.score else -searchResult.score)
-
-            // make move
-            position.doMove(searchResult.move, MAX_SEARCH_PLY)
-        }
-
-        file.appendBytes(game.end(result).toBinary())
-
-        return game.positionCount
-    }
-
-    fun genEvalPosFromSelfPlayGames(seed: Int, searchNodes: Long, games: Int, file: File) {
-        val rng = Random(seed)
-
-        var positionsGenerated = 0
-
-        var lastInfoPrint = TimeSource.Monotonic.markNow()
-
-        val prevPrintInfoState = printInfo
-        printInfo = false
-
-        for (i in 0..<games) {
-            tt.clear()
-            position = Board.startPos()
-            // amount of random moves played is 4 to 10 but heavily skewed to the higher end
-            makeRandomMoves(rng, 10, 11)
-
-            positionsGenerated += genEvalPosFromSelfPlayGame(searchNodes, file)
-
-            val currentTimeStamp = TimeSource.Monotonic.markNow()
-            if (currentTimeStamp - lastInfoPrint > 5.seconds) {
-                lastInfoPrint = currentTimeStamp
-
-                println("generated $positionsGenerated positions")
-            }
-        }
-        println("generated $positionsGenerated positions")
-
-        printInfo = prevPrintInfoState
     }
 
     fun getPv(): ArrayList<Move> {

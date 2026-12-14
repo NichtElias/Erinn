@@ -1,10 +1,11 @@
 package party.elias.erinn.uci
 
-import kotlinx.coroutines.*
 import party.elias.erinn.*
+import party.elias.erinn.datagen.DataGen
 import party.elias.erinn.nnue.NNUE
 import party.elias.erinn.uci.Option.Type
 import java.io.File
+import kotlin.concurrent.thread
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.system.exitProcess
@@ -13,7 +14,6 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.DurationUnit
 
 object UCIEngine {
-    private val searchScope = CoroutineScope(Dispatchers.Default + Job())
     val engine: Engine = Engine()
     val options: ArrayList<Option<*>> = ArrayList()
     var running = true
@@ -128,12 +128,7 @@ object UCIEngine {
                 hardTime = hardTime
             )
 
-            val searchTimer = searchScope.launch {
-                delay(limits.hardTime)
-                engine.stop = true
-            }
-
-            searchScope.launch {
+            thread(isDaemon = true) {
                 try {
                     val (move, score) = engine.iterDeep(limits)
                     println("bestmove ${move.toUci()}")
@@ -141,14 +136,13 @@ object UCIEngine {
                     e.printStackTrace()
                     exitProcess(1)
                 }
-
-                searchTimer.cancel()
             }
         }
     }
 
     fun handleStop(cmd: Command) {
         engine.stop = true
+        DataGen.stop()
     }
 
     fun handleQuit(cmd: Command) {
@@ -172,22 +166,26 @@ object UCIEngine {
         println(scoreString(engine.evaluate(0)))
     }
 
-    fun handleGenPos(cmd: Command) {
+    fun handleDataGen(cmd: Command) {
         val nodesArg = cmd.getKeywordArg("nodes")?.toLongOrNull()
         val gamesArg = cmd.getKeywordArg("games")?.toIntOrNull()
         val seedArg = cmd.getKeywordArg("seed")?.toIntOrNull()
+        val threadsArg = cmd.getKeywordArg("threads")?.toIntOrNull() ?: 1
         val fileArg = cmd.getGreedyKeywordArgString("file", setOf("nodes", "games", "seed"))
 
         if (nodesArg == null || gamesArg == null || seedArg == null || fileArg == null) return
 
-        engine.genEvalPosFromSelfPlayGames(
-            seedArg,
-            nodesArg,
-            gamesArg,
-            File(fileArg)
-        )
+        thread {
+            DataGen.generate(
+                seedArg,
+                nodesArg,
+                gamesArg,
+                File(fileArg),
+                threadsArg
+            )
 
-        println("genposdone")
+            println("datagendone")
+        }
     }
 
     fun run() {

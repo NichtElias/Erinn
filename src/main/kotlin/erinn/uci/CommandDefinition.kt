@@ -14,5 +14,5 @@ enum class CommandDefinition(val handler: Consumer<Command>) {
     STOP(UCIEngine::handleStop),
     SHOW(UCIEngine::handleShow),
     EVAL(UCIEngine::handleEval),
-    GENPOS(UCIEngine::handleGenPos)
+    DATAGEN(UCIEngine::handleDataGen)
 }

@@ -1,4 +1,12 @@
-package party.elias.erinn
+package party.elias.erinn.datagen
+
+import party.elias.erinn.Bitboard
+import party.elias.erinn.Bitboards
+import party.elias.erinn.Board
+import party.elias.erinn.Color
+import party.elias.erinn.Move
+import party.elias.erinn.PieceArray
+import party.elias.erinn.Score
 
 class GameRecord(startPos: Board) {
     private val occupancy: Bitboard = startPos.occupiedBB
