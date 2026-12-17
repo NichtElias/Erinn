@@ -59,9 +59,9 @@ object DataGen {
 
         for (i in 0..<games) {
             engine.tt.clear()
-            engine.position = Board.startPos()
-            // amount of random moves played is 4 to 10 but heavily skewed to the higher end
-            engine.makeRandomMoves(rng, 10, 11)
+            do {
+                engine.position = Board.startPos()
+            } while(!engine.makeRandomMoves(rng, 10, 11))
 
             totalGeneratedPositions.addAndGet(genSelfPlayGame(engine, searchNodes, outputQueue).toLong())
             totalGeneratedGames.incrementAndGet()

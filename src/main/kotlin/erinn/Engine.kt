@@ -607,7 +607,10 @@ class Engine(private var printInfo: Boolean = true) {
         }
     }
 
-    fun makeRandomMoves(rng: Random, minMoves: Int, maxMoves: Int) {
+    /**
+     * @return true if successful, false if it ran into checkmate/stalemate
+     */
+    fun makeRandomMoves(rng: Random, minMoves: Int, maxMoves: Int): Boolean {
         for (m in 0..<rng.nextInt(minMoves, maxMoves + 1)) {
             val allMoves = ArrayList<Move>()
 
@@ -621,10 +624,12 @@ class Engine(private var printInfo: Boolean = true) {
                 allMoves.add(move)
             }
 
-            if (allMoves.isEmpty()) break
+            if (allMoves.isEmpty()) return false
 
             position.doMove(allMoves[rng.nextInt(allMoves.size)], MAX_SEARCH_PLY)
         }
+
+        return true
     }
 
     companion object {
