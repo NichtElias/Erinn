@@ -39,7 +39,7 @@ object NNUE {
 
         if (!isInitialized) {
             val bytes =
-                NNUE.javaClass.classLoader.getResourceAsStream("model_768x8_hm_128_screlu_v12.bin")?.readAllBytes()
+                NNUE.javaClass.classLoader.getResourceAsStream("model_768x8_hm_128_screlu_v13.bin")?.readAllBytes()
             val buffer = ByteBuffer.wrap(bytes).asIntBuffer()
 
             buffer.get(ftBiases)
