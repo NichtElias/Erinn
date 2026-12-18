@@ -197,6 +197,15 @@ class Engine(private var printInfo: Boolean = true) {
             true
         }
 
+        // internal iterative reductions
+        if (!inCheck
+            && plyFromRoot > 0
+            && remainingDepth >= 5
+            && (ttValue.isNull() || ttValue.bestMove.isNull())
+        ) {
+            remainingDepth--
+        }
+
         // reverse futility pruning
         if (!isPV && !inCheck && remainingDepth < if (improving) 7 else 6) {
             if (staticEval >= beta + (if (improving) 50 else 100) * remainingDepth) {
