@@ -99,10 +99,15 @@ class Engine(private var printInfo: Boolean = true) {
 
         sse.move = Move.NULL_MOVE
 
-        if (bestScore >= beta) return bestScore
-        if (bestScore > alpha) alpha = bestScore
-
         val inCheck = position.isColorInCheck(position.turn)
+
+        if (!inCheck) {
+            if (bestScore >= beta) return bestScore
+            if (bestScore > alpha) alpha = bestScore
+        }
+
+        var moveCount = 0
+
         val moveGen = moveGens[plyFromRoot]
         moveGen.begin(genQuiets = false, inCheck = inCheck)
 
@@ -110,6 +115,7 @@ class Engine(private var printInfo: Boolean = true) {
             val move = moveGen.nextMove()
             if (move.isNull()) break
             sse.move = move
+            moveCount++
 
             val previousMove = searchStack[plyFromRoot - 1].move
             val isBasicRecapture = move.isCapture() && previousMove.isCapture() && move.dst == previousMove.dst
@@ -134,6 +140,10 @@ class Engine(private var printInfo: Boolean = true) {
                 alpha = score
             if (score > bestScore)
                 bestScore = score
+        }
+
+        if (inCheck && moveCount == 0) {
+            return matedScore(plyFromRoot)
         }
 
         return bestScore
